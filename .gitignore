@@ -1,0 +1,5 @@
+# Dépendances : se réinstallent avec npm install
+node_modules/
+
+# Variables secrètes (adresse de la base, clé du token)
+.env
