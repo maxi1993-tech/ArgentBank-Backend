@@ -1,0 +1,433 @@
+swagger: "2.0"
+info:
+  title: Argent Bank API
+  description: Existing user routes and proposed transaction routes.
+  version: "1.0.0"
+host: localhost:3001
+basePath: /api/v1
+schemes:
+  - http
+consumes: [application/json]
+produces: [application/json]
+
+paths:
+  /user/login:
+    post:
+      tags:
+        - User Module
+      summary: Login
+      description: API for Login
+      parameters:
+        - in: body
+          name: body
+          description: Login Payload
+          required: true
+          schema:
+            $ref: "#/definitions/Login"
+      responses:
+        "200":
+          description: Login successful
+          schema:
+            $ref: "#/definitions/LoginResponse"
+        "400":
+          description: Invalid Fields
+        "500":
+          description: Internal Server Error
+
+  /user/signup:
+    post:
+      tags:
+        - User Module
+      summary: Signup
+      description: API for Signup
+      parameters:
+        - in: body
+          name: body
+          description: Signup Payload
+          required: true
+          schema:
+            $ref: "#/definitions/User"
+      responses:
+        "200":
+          description: User created
+          schema:
+            $ref: "#/definitions/ApiResponse"
+        "400":
+          description: Invalid Fields
+        "500":
+          description: Internal Server Error
+
+  /user/profile:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - User Module
+      summary: User Profile API
+      description: API for fetching a user profile
+      responses:
+        "200":
+          description: User profile retrieved successfully
+          schema:
+            $ref: "#/definitions/ApiResponse"
+        "400":
+          description: Invalid Fields
+        "401":
+          description: Missing or invalid token
+        "500":
+          description: Internal Server Error
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - User Module
+      summary: User Profile API
+      description: Update the authenticated user’s display name.
+      parameters:
+        - in: body
+          name: body
+          description: Update user profile attributes
+          required: true
+          schema:
+            $ref: "#/definitions/UserProfile"
+      responses:
+        "200":
+          description: User profile updated successfully
+          schema:
+            $ref: "#/definitions/ApiResponse"
+        "400":
+          description: Invalid Fields
+        "401":
+          description: Missing or invalid token
+        "500":
+          description: Internal Server Error
+
+  /transactions:
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Transactions Module
+      summary: Get current month transactions
+      description: Returns the user's transactions for the current month grouped by account. An empty list is valid.
+      responses:
+        "200":
+          description: Transactions retrieved successfully
+          schema:
+            $ref: "#/definitions/TransactionsResponse"
+        "401":
+          description: Missing or invalid token
+        "403":
+          description: Forbidden - Access to transactions denied
+        "500":
+          description: Internal server error
+
+  /transactions/{transactionId}/details:
+    parameters:
+      - name: transactionId
+        in: path
+        required: true
+        type: string
+        description: ID of the transaction
+    get:
+      security:
+        - Bearer: []
+      tags:
+        - Transactions Module
+      summary: Get transaction details
+      description: Return the transaction and its editable details. Only the owner may read or change these details.
+      responses:
+        "200":
+          description: Transaction retrieved successfully
+          schema:
+            $ref: "#/definitions/TransactionDetailsResponse"
+        "401":
+          description: Missing or invalid token
+        "403":
+          description: Forbidden - Transaction belongs to another user
+        "404":
+          description: Transaction not found
+        "500":
+          description: Internal server error
+
+    patch:
+      security:
+        - Bearer: []
+      tags:
+        - Transactions Module
+      summary: Partially update transaction details
+      description: Update category, note, or both. Omitted fields stay unchanged. Use DELETE to remove a field.
+      parameters:
+        - in: body
+          name: body
+          description: Fields to update (category and/or note)
+          required: true
+          schema:
+            $ref: "#/definitions/TransactionUpdate"
+      responses:
+        "200":
+          description: Transaction updated successfully
+          schema:
+            $ref: "#/definitions/TransactionDetailsResponse"
+        "400":
+          description: Invalid fields
+        "401":
+          description: Missing or invalid token
+        "403":
+          description: Forbidden - Transaction belongs to another user
+        "404":
+          description: Transaction not found
+        "500":
+          description: Internal server error
+
+    put:
+      security:
+        - Bearer: []
+      tags:
+        - Transactions Module
+      summary: Replace transaction details
+      description: Replace all editable details. Both category and note are required. Banking data stays unchanged.
+      parameters:
+        - in: body
+          name: body
+          description: New category and note values
+          required: true
+          schema:
+            $ref: "#/definitions/TransactionReplace"
+      responses:
+        "200":
+          description: Editable details replaced successfully
+          schema:
+            $ref: "#/definitions/TransactionDetailsResponse"
+        "400":
+          description: Invalid fields
+        "401":
+          description: Missing or invalid token
+        "403":
+          description: Forbidden - Transaction belongs to another user
+        "404":
+          description: Transaction not found
+        "500":
+          description: Internal server error
+
+    delete:
+      security:
+        - Bearer: []
+      tags:
+        - Transactions Module
+      summary: Remove one editable field
+      description: Remove only the selected field. If already absent, the response is the same.
+      parameters:
+        - name: field
+          in: query
+          required: true
+          type: string
+          enum:
+            - category
+            - note
+          description: Field to remove
+      responses:
+        "204":
+          description: Transaction detail deleted successfully
+        "400":
+          description: Invalid query parameter
+        "401":
+          description: Missing or invalid token
+        "403":
+          description: Forbidden - Transaction belongs to another user
+        "404":
+          description: Transaction not found
+        "500":
+          description: Internal server error
+
+securityDefinitions:
+  Bearer:
+    description: Enter Bearer followed by a space and the JWT.
+    type: apiKey
+    name: Authorization
+    in: header
+
+definitions:
+  User:
+    type: object
+    properties:
+      email:
+        type: string
+        description: user email
+      password:
+        type: string
+        description: user password
+      firstName:
+        type: string
+        description: user first name
+      lastName:
+        type: string
+        description: user last name
+      userName:
+        type: string
+        description: user public name
+
+  Login:
+    type: object
+    required: [email, password]
+    properties:
+      email:
+        type: string
+        description: user email
+      password:
+        type: string
+        description: user password
+
+  ApiResponse:
+    type: object
+    properties:
+      status:
+        type: integer
+      message:
+        type: string
+      body:
+        type: object
+        properties:
+          id:
+            type: string
+          email:
+            type: string
+          firstName:
+            type: string
+          lastName:
+            type: string
+          userName:
+            type: string
+
+  LoginResponse:
+    type: object
+    required: [status, message, body]
+    properties:
+      status:
+        type: integer
+      message:
+        type: string
+      body:
+        type: object
+        required: [token]
+        properties:
+          token:
+            type: string
+
+  UserProfile:
+    type: object
+    required: [userName]
+    properties:
+      userName:
+        type: string
+
+  TransactionsResponse:
+    type: object
+    required: [status, message, body]
+    properties:
+      status:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: Transactions retrieved successfully
+      body:
+        type: array
+        items:
+          $ref: "#/definitions/AccountTransactions"
+
+  AccountTransactions:
+    type: object
+    required: [accountId, transactions]
+    properties:
+      accountId:
+        type: string
+        example: acc_12345
+      accountName:
+        type: string
+        example: Argent Bank Checking (x8349)
+      transactions:
+        type: array
+        items:
+          $ref: "#/definitions/Transaction"
+
+  Transaction:
+    type: object
+    required: [id, date, description, amount, balance]
+    properties:
+      id:
+        type: string
+        example: tx_98765
+      date:
+        type: string
+        format: date-time
+        example: "2026-12-19T10:30:00Z"
+      description:
+        type: string
+        example: Golden Sun Bakery
+      amount:
+        type: number
+        format: double
+        example: 5.00
+      balance:
+        type: number
+        format: double
+        example: 2082.79
+
+  TransactionDetailsResponse:
+    type: object
+    required: [status, message, body]
+    properties:
+      status:
+        type: integer
+        example: 200
+      message:
+        type: string
+      body:
+        $ref: "#/definitions/TransactionDetails"
+
+  TransactionDetails:
+    allOf:
+      - $ref: "#/definitions/Transaction"
+      - type: object
+        required: [type]
+        properties:
+          type:
+            type: string
+            example: Electronic
+          category:
+            type: string
+            description: Omitted when unset. The category list is still to be defined.
+            example: Food
+          note:
+            type: string
+            description: Omitted when unset.
+            example: Breakfast with colleagues
+
+  TransactionUpdate:
+    type: object
+    minProperties: 1
+    additionalProperties: false
+    properties:
+      category:
+        type: string
+        minLength: 1
+        example: Food
+      note:
+        type: string
+        minLength: 1
+        example: Lunch meeting
+
+  TransactionReplace:
+    type: object
+    required: [category, note]
+    additionalProperties: false
+    properties:
+      category:
+        type: string
+        minLength: 1
+        example: Food
+      note:
+        type: string
+        minLength: 1
+        example: Lunch meeting
