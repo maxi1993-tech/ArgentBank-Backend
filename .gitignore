@@ -3,3 +3,17 @@ node_modules/
 
 # Variables secrètes (adresse de la base, clé du token)
 .env
+
+# Secrets et réglages propres au PC
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+id_rsa*
+id_ed25519*
+/.claude/settings.local.json
+/docs/brief/
+!.env.example
