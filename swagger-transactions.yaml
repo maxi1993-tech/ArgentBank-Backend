@@ -180,36 +180,6 @@ paths:
         "500":
           description: Internal server error
 
-    put:
-      security:
-        - Bearer: []
-      tags:
-        - Transactions Module
-      summary: Replace transaction details
-      description: Replace all editable details. Both category and note are required. Banking data stays unchanged.
-      parameters:
-        - in: body
-          name: body
-          description: New category and note values
-          required: true
-          schema:
-            $ref: "#/definitions/TransactionReplace"
-      responses:
-        "200":
-          description: Editable details replaced successfully
-          schema:
-            $ref: "#/definitions/TransactionDetailsResponse"
-        "400":
-          description: Invalid fields
-        "401":
-          description: Missing or invalid token
-        "403":
-          description: Forbidden - Transaction belongs to another user
-        "404":
-          description: Transaction not found
-        "500":
-          description: Internal server error
-
     delete:
       security:
         - Bearer: []
@@ -407,20 +377,6 @@ definitions:
   TransactionUpdate:
     type: object
     minProperties: 1
-    additionalProperties: false
-    properties:
-      category:
-        type: string
-        minLength: 1
-        example: Food
-      note:
-        type: string
-        minLength: 1
-        example: Lunch meeting
-
-  TransactionReplace:
-    type: object
-    required: [category, note]
     additionalProperties: false
     properties:
       category:
